@@ -11,11 +11,12 @@ from typing import Generator, Dict, Any
 class MistralLLMService:
     def __init__(self):
         self.model_path = "/tmp/llm_models"
-        self.model_name = "mistral"  # Adjust based on actual model name
+        self.model_file = "mistral-7b-instruct-v0.2.Q4_K_M.gguf"
+        self.full_model_path = os.path.join(self.model_path, self.model_file)
         
     def is_model_available(self) -> bool:
         """Check if Mistral model is available"""
-        return os.path.exists(self.model_path) and os.path.isdir(self.model_path)
+        return os.path.exists(self.full_model_path)
     
     def generate_troubleshooting_prompt(self, anomaly: Dict[str, Any]) -> str:
         """Generate a detailed prompt for troubleshooting recommendations"""
@@ -58,17 +59,21 @@ Keep your response technical but clear, focusing on actionable steps that a netw
         yield f"🔍 **ANALYSIS PROMPT SENT TO LLM:**\n\n{prompt}\n\n" + "="*80 + "\n\n🤖 **LLM RESPONSE:**\n\n"
         
         if not self.is_model_available():
-            yield "⚠️ Mistral AI model not found at /tmp/llm_models. Using fallback recommendations...\n\n"
+            yield f"⚠️ Mistral AI model not found at {self.full_model_path}. Using fallback recommendations...\n\n"
             yield self.generate_fallback_recommendation(anomaly)
             return
         
         try:
-            # Try different possible Mistral command patterns
+            # Commands for GGUF format Mistral models
             possible_commands = [
-                ["python", "-m", "mistral", "generate", "--prompt", prompt, "--stream"],
-                ["mistral", "generate", "--prompt", prompt, "--stream"],
-                ["./mistral", "--prompt", prompt, "--stream"],
-                ["python", "mistral_cli.py", "--prompt", prompt, "--stream"]
+                # llama.cpp style commands
+                ["./llama.cpp/main", "-m", self.full_model_path, "-p", prompt, "--interactive-first"],
+                ["llama-cpp-python", "-m", self.full_model_path, "-p", prompt],
+                # Alternative llamacpp implementations
+                ["./main", "-m", self.full_model_path, "-p", prompt, "--interactive-first"],
+                ["llamacpp", "-m", self.full_model_path, "-p", prompt],
+                # Python-based implementations
+                ["python3", "-c", f"import llama_cpp; llm = llama_cpp.Llama(model_path='{self.full_model_path}'); print(llm('{prompt}', max_tokens=512, stream=True))"]
             ]
             
             process = None
