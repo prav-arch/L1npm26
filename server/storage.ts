@@ -2,6 +2,7 @@ import { type Anomaly, type InsertAnomaly, type ProcessedFile, type InsertProces
 import { randomUUID } from "crypto";
 import { spawn } from "child_process";
 import path from "path";
+import { clickhouse } from "./clickhouse.js";
 
 export interface IStorage {
   // Anomalies
@@ -27,6 +28,8 @@ export interface IStorage {
   getAnomalyTrends(days: number): Promise<AnomalyTrend[]>;
   getAnomalyTypeBreakdown(): Promise<AnomalyTypeBreakdown[]>;
 }
+
+// ClickHouse Integration (used by existing ClickHouseStorage below)
 
 export class MemStorage implements IStorage {
   private anomalies: Map<string, Anomaly>;
@@ -305,11 +308,10 @@ export class ClickHouseStorage implements IStorage {
       console.log(`ClickHouse Query: ${query}`, params);
       
       // Try connecting to actual ClickHouse first
-      const clickhouse = require('./clickhouse');
       
       if (query.includes('SELECT') && query.includes('FROM anomalies')) {
         try {
-          const result = await clickhouse.default.query(query, params);
+          const result = await clickhouse.query(query, params);
           
           // Transform ClickHouse results to match our interface
           if (result && result.data && Array.isArray(result.data)) {
@@ -638,13 +640,12 @@ export class ClickHouseStorage implements IStorage {
   async getDashboardMetrics(): Promise<DashboardMetrics> {
     try {
       // Try to get real metrics from ClickHouse first
-      const clickhouse = require('./clickhouse');
       
       try {
-        const anomalyResult = await clickhouse.default.query("SELECT count() FROM anomalies");
-        const sessionResult = await clickhouse.default.query("SELECT count() FROM sessions");
-        const fileResult = await clickhouse.default.query("SELECT count() FROM processed_files WHERE processing_status = 'completed'");
-        const totalFileResult = await clickhouse.default.query("SELECT count() FROM processed_files");
+        const anomalyResult = await clickhouse.query("SELECT count() FROM anomalies");
+        const sessionResult = await clickhouse.query("SELECT count() FROM sessions");
+        const fileResult = await clickhouse.query("SELECT count() FROM processed_files WHERE processing_status = 'completed'");
+        const totalFileResult = await clickhouse.query("SELECT count() FROM processed_files");
         
         const totalAnomalies = anomalyResult.data?.[0]?.count || 0;
         const sessionsAnalyzed = sessionResult.data?.[0]?.count || 0;
@@ -705,10 +706,10 @@ export class ClickHouseStorage implements IStorage {
 
   async getAnomalyTypeBreakdown(): Promise<AnomalyTypeBreakdown[]> {
     try {
-      const clickhouse = require('./clickhouse');
+      // Use imported clickhouse instance
       
       try {
-        const result = await clickhouse.default.query(`
+        const result = await clickhouse.query(`
           SELECT 
             anomaly_type as type,
             count() as count,

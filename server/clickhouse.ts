@@ -1,85 +1,8 @@
 import { createClient, ClickHouseClient } from '@clickhouse/client';
 
-interface ClickHouseClientInstance {
-  client: ClickHouseClient;
-}
-
 class ClickHouseDB {
   private client: ClickHouseClient;
-
-  constructor() {
-    // ClickHouse client configuration for local connection
-    this.client = createClient({
-      host: process.env.CLICKHOUSE_HOST || 'http://localhost:8123',
-      username: process.env.CLICKHOUSE_USER || 'default',
-      password: process.env.CLICKHOUSE_PASSWORD || '',
-      database: process.env.CLICKHOUSE_DATABASE || 'l1_anomaly_detection',
-    });
-  }
-
-  async query(sql: string, params: any[] = []) {
-    try {
-      const result = await this.client.query({
-        query: sql,
-        query_params: params,
-      });
-      return await result.json();
-    } catch (error) {
-      console.error('ClickHouse query error:', error);
-      throw error;
-    }
-  }
-
-  async insert(table: string, data: any[], columns?: string[]) {
-    try {
-      await this.client.insert({
-        table: table,
-        values: data,
-        format: 'JSONEachRow',
-      });
-    } catch (error) {
-      console.error('ClickHouse insert error:', error);
-      throw error;
-    }
-  }
-
-  async command(sql: string, params: any[] = []) {
-    try {
-      await this.client.command({
-        query: sql,
-        query_params: params,
-      });
-    } catch (error) {
-      console.error('ClickHouse command error:', error);
-      throw error;
-    }
-  }
-
-  async close() {
-    await this.client.close();
-  }
-}
-
-export default new ClickHouseDB();
-
-// Export individual methods for direct use
-export const clickhouseQuery = (sql: string, params: any[] = []) => {
-  const db = new ClickHouseDB();
-  return db.query(sql, params);
-};
-
-export const clickhouseInsert = (table: string, data: any[], columns?: string[]) => {
-  const db = new ClickHouseDB();
-  return db.insert(table, data, columns);
-};
-
-export const clickhouseCommand = (sql: string, params: any[] = []) => {
-  const db = new ClickHouseDB();
-  return db.command(sql, params);
-};
-
-class ClickHouseDB {
-  private client: ClickHouseClient;
+  private isConnected: boolean = false;
 
   constructor() {
     // ClickHouse client configuration
@@ -91,7 +14,25 @@ class ClickHouseDB {
     });
   }
 
-  async query(sql: string, params: any[] = []) {
+  async testConnection(): Promise<boolean> {
+    try {
+      await this.client.query({
+        query: 'SELECT 1',
+      });
+      this.isConnected = true;
+      return true;
+    } catch (error) {
+      console.log('ClickHouse connection failed, using fallback storage');
+      this.isConnected = false;
+      return false;
+    }
+  }
+
+  async query(sql: string, params: any[] = []): Promise<any> {
+    if (!this.isConnected && !(await this.testConnection())) {
+      throw new Error('ClickHouse not available');
+    }
+    
     try {
       const result = await this.client.query({
         query: sql,
@@ -104,7 +45,11 @@ class ClickHouseDB {
     }
   }
 
-  async insert(table: string, data: any[]) {
+  async insert(table: string, data: any[]): Promise<void> {
+    if (!this.isConnected && !(await this.testConnection())) {
+      throw new Error('ClickHouse not available');
+    }
+
     try {
       await this.client.insert({
         table,
@@ -117,7 +62,11 @@ class ClickHouseDB {
     }
   }
 
-  async command(sql: string) {
+  async command(sql: string): Promise<void> {
+    if (!this.isConnected && !(await this.testConnection())) {
+      throw new Error('ClickHouse not available');
+    }
+
     try {
       await this.client.command({ query: sql });
     } catch (error) {
@@ -128,6 +77,10 @@ class ClickHouseDB {
 
   getClient(): ClickHouseClient {
     return this.client;
+  }
+
+  isAvailable(): boolean {
+    return this.isConnected;
   }
 }
 
