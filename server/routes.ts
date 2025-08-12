@@ -30,13 +30,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
         
         if (data.type === 'get_recommendations') {
           const { anomalyId } = data;
+          console.log('Received recommendation request for anomaly ID:', anomalyId);
           
           // Get anomaly details from storage
           const anomaly = await storage.getAnomaly(anomalyId);
           if (!anomaly) {
+            console.error('Anomaly not found:', anomalyId);
             ws.send(JSON.stringify({ type: 'error', data: 'Anomaly not found' }));
             return;
           }
+          
+          console.log('Found anomaly:', anomaly);
           
           // Call Mistral LLM service for recommendations
           const pythonProcess = spawn('python3', [

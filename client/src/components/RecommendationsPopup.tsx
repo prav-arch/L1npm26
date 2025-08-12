@@ -56,7 +56,7 @@ export function RecommendationsPopup({ isOpen, onClose, anomaly }: Recommendatio
       // Send request for recommendations
       wsRef.current?.send(JSON.stringify({
         type: 'get_recommendations',
-        anomalyId: anomaly.anomaly_id
+        anomalyId: anomaly.id
       }));
     };
 

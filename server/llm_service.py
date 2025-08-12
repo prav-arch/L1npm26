@@ -52,11 +52,15 @@ Keep your response technical but clear, focusing on actionable steps that a netw
     
     def stream_recommendations(self, anomaly: Dict[str, Any]) -> Generator[str, None, None]:
         """Stream troubleshooting recommendations token by token"""
-        if not self.is_model_available():
-            yield "Error: Mistral AI model not found at /tmp/llm_models. Please ensure the model is properly installed."
-            return
-        
         prompt = self.generate_troubleshooting_prompt(anomaly)
+        
+        # Always show the prompt first
+        yield f"🔍 **ANALYSIS PROMPT SENT TO LLM:**\n\n{prompt}\n\n" + "="*80 + "\n\n🤖 **LLM RESPONSE:**\n\n"
+        
+        if not self.is_model_available():
+            yield "⚠️ Mistral AI model not found at /tmp/llm_models. Using fallback recommendations...\n\n"
+            yield self.generate_fallback_recommendation(anomaly)
+            return
         
         try:
             # Try different possible Mistral command patterns
@@ -91,17 +95,18 @@ Keep your response technical but clear, focusing on actionable steps that a netw
                 return
             
             # Stream the output token by token
-            for line in iter(process.stdout.readline, ''):
-                if line.strip():
-                    yield line.strip()
-            
-            process.wait()
-            
-            # Check for errors
-            if process.returncode != 0:
-                error_output = process.stderr.read()
-                yield f"Error running Mistral model: {error_output}"
-                yield self.generate_fallback_recommendation(anomaly)
+            if process.stdout:
+                for line in iter(process.stdout.readline, ''):
+                    if line.strip():
+                        yield line.strip()
+                
+                process.wait()
+                
+                # Check for errors
+                if process.returncode != 0 and process.stderr:
+                    error_output = process.stderr.read()
+                    yield f"Error running Mistral model: {error_output}"
+                    yield self.generate_fallback_recommendation(anomaly)
                 
         except Exception as e:
             yield f"Error generating recommendations: {str(e)}"
