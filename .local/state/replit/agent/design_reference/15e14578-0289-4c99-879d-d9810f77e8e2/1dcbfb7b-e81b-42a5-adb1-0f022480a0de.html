@@ -1,0 +1,899 @@
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Network Anomaly Detection Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#4F46E5',
+                        'primary-light': '#EEF2FF',
+                        success: '#10B981',
+                        warning: '#F59E0B',
+                        error: '#EF4444'
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif']
+                    }
+                }
+            }
+        };
+    </script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" rel="stylesheet">
+</head>
+<body class="bg-gray-50 font-sans">
+    <!-- @COMPONENT: MainLayout -->
+    <div class="flex h-screen bg-gray-50">
+        <!-- @COMPONENT: Sidebar -->
+        <div class="w-64 bg-white shadow-lg border-r border-gray-200">
+            <!-- Logo -->
+            <div class="p-6 border-b border-gray-200">
+                <div class="flex items-center space-x-3">
+                    <div class="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
+                        <i class="fas fa-network-wired text-white text-sm"></i>
+                    </div>
+                    <span class="text-xl font-bold text-gray-900">NetAI Monitor</span>
+                </div>
+            </div>
+
+            <!-- Navigation -->
+            <nav class="mt-6">
+                <div class="px-3">
+                    <div class="space-y-1">
+                        <a href="#" class="bg-primary-light text-primary group flex items-center px-3 py-2 text-sm font-medium rounded-lg" data-bind="activeTab === 'dashboard'">
+                            <i class="fas fa-chart-line mr-3 text-primary"></i>
+                            Dashboard
+                        </a>
+                        <a href="#" class="text-gray-700 hover:bg-gray-100 group flex items-center px-3 py-2 text-sm font-medium rounded-lg" data-bind="activeTab === 'anomalies'">
+                            <i class="fas fa-exclamation-triangle mr-3 text-gray-400"></i>
+                            Anomalies
+                        </a>
+                        <a href="#" class="text-gray-700 hover:bg-gray-100 group flex items-center px-3 py-2 text-sm font-medium rounded-lg" data-bind="activeTab === 'files'">
+                            <i class="fas fa-folder mr-3 text-gray-400"></i>
+                            File Manager
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Analysis Section -->
+                <div class="mt-8 px-3">
+                    <div class="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3">Analysis</div>
+                    <div class="space-y-1">
+                        <a href="#" class="text-gray-700 hover:bg-gray-100 group flex items-center px-3 py-2 text-sm font-medium rounded-lg">
+                            <i class="fas fa-file-alt mr-3 text-gray-400"></i>
+                            PCAP Analysis
+                        </a>
+                        <a href="#" class="text-gray-700 hover:bg-gray-100 group flex items-center px-3 py-2 text-sm font-medium rounded-lg">
+                            <i class="fas fa-mobile-alt mr-3 text-gray-400"></i>
+                            UE Events
+                        </a>
+                        <a href="#" class="text-gray-700 hover:bg-gray-100 group flex items-center px-3 py-2 text-sm font-medium rounded-lg">
+                            <i class="fas fa-robot mr-3 text-gray-400"></i>
+                            TSLAM Model
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Settings Section -->
+                <div class="mt-8 px-3">
+                    <div class="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3">Settings</div>
+                    <div class="space-y-1">
+                        <a href="#" class="text-gray-700 hover:bg-gray-100 group flex items-center px-3 py-2 text-sm font-medium rounded-lg">
+                            <i class="fas fa-cog mr-3 text-gray-400"></i>
+                            Configuration
+                        </a>
+                        <a href="#" class="text-gray-700 hover:bg-gray-100 group flex items-center px-3 py-2 text-sm font-medium rounded-lg">
+                            <i class="fas fa-bell mr-3 text-gray-400"></i>
+                            Notifications
+                        </a>
+                    </div>
+                </div>
+            </nav>
+        </div>
+        <!-- @END_COMPONENT: Sidebar -->
+
+        <!-- @COMPONENT: MainContent -->
+        <div class="flex-1 flex flex-col overflow-hidden">
+            <!-- Header -->
+            <header class="bg-white shadow-sm border-b border-gray-200">
+                <div class="px-6 py-4">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <h1 class="text-2xl font-bold text-gray-900" data-bind="currentPageTitle">Dashboard</h1>
+                            <p class="text-sm text-gray-600">Monitor network anomalies and AI-driven insights</p>
+                        </div>
+                        <div class="flex items-center space-x-4">
+                            <button class="bg-primary text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-primary/90 transition-colors">
+                                <i class="fas fa-upload mr-2"></i>
+                                Upload Files
+                            </button>
+                            <div class="w-8 h-8 bg-gray-300 rounded-full flex items-center justify-center">
+                                <i class="fas fa-user text-gray-600 text-sm"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Main Content Area -->
+            <main class="flex-1 overflow-y-auto">
+                <!-- @COMPONENT: DashboardView -->
+                <div id="dashboard-view" class="p-6">
+                    <!-- Metrics Cards -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                        <!-- Total Issues Card -->
+                        <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-sm font-medium text-gray-600">TOTAL ISSUES</p>
+                                    <div class="flex items-center mt-2">
+                                        <span class="text-3xl font-bold text-gray-900" data-bind="totalIssues">1,247</span>
+                                        <span class="ml-2 text-sm text-success flex items-center">
+                                            <i class="fas fa-arrow-down mr-1"></i>
+                                            -2.3%
+                                        </span>
+                                    </div>
+                                    <p class="text-xs text-gray-500 mt-1">from last week</p>
+                                </div>
+                                <div class="w-16 h-10 bg-gradient-to-r from-red-100 to-red-50 rounded flex items-end justify-center space-x-1 pb-1">
+                                    <div class="w-1 h-6 bg-error rounded-sm"></div>
+                                    <div class="w-1 h-4 bg-error/70 rounded-sm"></div>
+                                    <div class="w-1 h-7 bg-error rounded-sm"></div>
+                                    <div class="w-1 h-3 bg-error/70 rounded-sm"></div>
+                                    <div class="w-1 h-5 bg-error rounded-sm"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Active Sessions Card -->
+                        <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-sm font-medium text-gray-600">ACTIVE SESSIONS</p>
+                                    <div class="flex items-center mt-2">
+                                        <span class="text-3xl font-bold text-gray-900" data-bind="activeSessions">89.2%</span>
+                                        <span class="ml-2 text-sm text-success flex items-center">
+                                            <i class="fas fa-arrow-up mr-1"></i>
+                                            +5.1%
+                                        </span>
+                                    </div>
+                                    <p class="text-xs text-gray-500 mt-1">from 84.1%</p>
+                                </div>
+                                <div class="w-16 h-10 bg-gradient-to-r from-green-100 to-green-50 rounded flex items-end justify-center space-x-1 pb-1">
+                                    <div class="w-1 h-4 bg-success/70 rounded-sm"></div>
+                                    <div class="w-1 h-6 bg-success rounded-sm"></div>
+                                    <div class="w-1 h-3 bg-success/70 rounded-sm"></div>
+                                    <div class="w-1 h-7 bg-success rounded-sm"></div>
+                                    <div class="w-1 h-5 bg-success rounded-sm"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- AI Detection Rate Card -->
+                        <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-sm font-medium text-gray-600">AI DETECTION RATE</p>
+                                    <div class="flex items-center mt-2">
+                                        <span class="text-3xl font-bold text-gray-900" data-bind="detectionRate">94.8%</span>
+                                        <span class="ml-2 text-sm text-success flex items-center">
+                                            <i class="fas fa-arrow-up mr-1"></i>
+                                            +1.2%
+                                        </span>
+                                    </div>
+                                    <p class="text-xs text-gray-500 mt-1">from 93.6%</p>
+                                </div>
+                                <div class="w-16 h-10 bg-gradient-to-r from-blue-100 to-blue-50 rounded flex items-end justify-center space-x-1 pb-1">
+                                    <div class="w-1 h-5 bg-primary rounded-sm"></div>
+                                    <div class="w-1 h-7 bg-primary rounded-sm"></div>
+                                    <div class="w-1 h-4 bg-primary/70 rounded-sm"></div>
+                                    <div class="w-1 h-6 bg-primary rounded-sm"></div>
+                                    <div class="w-1 h-8 bg-primary rounded-sm"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Network Health Card -->
+                        <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-sm font-medium text-gray-600">NETWORK HEALTH</p>
+                                    <div class="flex items-center mt-2">
+                                        <span class="text-3xl font-bold text-gray-900" data-bind="networkHealth">98.5%</span>
+                                        <span class="ml-2 text-sm text-success flex items-center">
+                                            <i class="fas fa-arrow-up mr-1"></i>
+                                            +0.5%
+                                        </span>
+                                    </div>
+                                    <p class="text-xs text-gray-500 mt-1">from 98.0%</p>
+                                </div>
+                                <div class="w-16 h-10 bg-gradient-to-r from-green-100 to-green-50 rounded flex items-end justify-center space-x-1 pb-1">
+                                    <div class="w-1 h-6 bg-success rounded-sm"></div>
+                                    <div class="w-1 h-8 bg-success rounded-sm"></div>
+                                    <div class="w-1 h-7 bg-success rounded-sm"></div>
+                                    <div class="w-1 h-5 bg-success/70 rounded-sm"></div>
+                                    <div class="w-1 h-9 bg-success rounded-sm"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- File Upload and Analysis Section -->
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+                        <!-- Upload PCAP Files -->
+                        <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+                            <div class="flex items-center justify-between mb-4">
+                                <h3 class="text-lg font-semibold text-gray-900">Import PCAP Files</h3>
+                                <i class="fas fa-file-upload text-gray-400"></i>
+                            </div>
+                            <p class="text-sm text-gray-600 mb-6">Upload PCAP files to analyze fronthaul DU-RU communications. Files will be processed for MAC address extraction and anomaly detection.</p>
+                            
+                            <div class="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center hover:border-primary transition-colors">
+                                <i class="fas fa-cloud-upload-alt text-3xl text-gray-400 mb-4"></i>
+                                <p class="text-sm text-gray-600 mb-2">Drag & drop PCAP files here, or click to browse</p>
+                                <p class="text-xs text-gray-500">Supports .pcap, .pcapng files up to 100MB</p>
+                                <input type="file" class="hidden" accept=".pcap,.pcapng" multiple data-mock="true">
+                                <button class="mt-4 bg-primary text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-primary/90 transition-colors">
+                                    Select Files
+                                </button>
+                            </div>
+
+                            <div class="mt-4 flex items-center space-x-4">
+                                <div class="flex items-center space-x-2">
+                                    <div class="w-2 h-2 bg-primary rounded-full"></div>
+                                    <span class="text-sm text-gray-600">TSLAM Model</span>
+                                </div>
+                                <div class="flex items-center space-x-2">
+                                    <div class="w-2 h-2 bg-success rounded-full"></div>
+                                    <span class="text-sm text-gray-600">Streaming Analysis</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Upload Text Files -->
+                        <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+                            <div class="flex items-center justify-between mb-4">
+                                <h3 class="text-lg font-semibold text-gray-900">Import UE Event Logs</h3>
+                                <i class="fas fa-file-alt text-gray-400"></i>
+                            </div>
+                            <p class="text-sm text-gray-600 mb-6">Upload text files containing UE Attach/Detach events for anomaly detection and pattern analysis.</p>
+                            
+                            <div class="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center hover:border-primary transition-colors">
+                                <i class="fas fa-file-text text-3xl text-gray-400 mb-4"></i>
+                                <p class="text-sm text-gray-600 mb-2">Drag & drop log files here, or click to browse</p>
+                                <p class="text-xs text-gray-500">Supports .txt, .log files up to 50MB</p>
+                                <input type="file" class="hidden" accept=".txt,.log" multiple data-mock="true">
+                                <button class="mt-4 bg-primary text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-primary/90 transition-colors">
+                                    Select Files
+                                </button>
+                            </div>
+
+                            <div class="mt-4 flex items-center space-x-4">
+                                <div class="flex items-center space-x-2">
+                                    <div class="w-2 h-2 bg-warning rounded-full"></div>
+                                    <span class="text-sm text-gray-600">Chunk Processing</span>
+                                </div>
+                                <div class="flex items-center space-x-2">
+                                    <div class="w-2 h-2 bg-success rounded-full"></div>
+                                    <span class="text-sm text-gray-600">Real-time Results</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Recent Analysis Chart -->
+                    <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+                        <div class="flex items-center justify-between mb-6">
+                            <h3 class="text-lg font-semibold text-gray-900">Anomaly Detection Trends</h3>
+                            <div class="flex items-center space-x-4">
+                                <div class="flex items-center space-x-2">
+                                    <div class="w-3 h-3 bg-primary rounded-full"></div>
+                                    <span class="text-sm text-gray-600">PCAP Issues</span>
+                                </div>
+                                <div class="flex items-center space-x-2">
+                                    <div class="w-3 h-3 bg-warning rounded-full"></div>
+                                    <span class="text-sm text-gray-600">UE Events</span>
+                                </div>
+                                <select class="text-sm border border-gray-300 rounded-lg px-3 py-1">
+                                    <option>Last 7 days</option>
+                                    <option>Last 30 days</option>
+                                    <option>Last 90 days</option>
+                                </select>
+                            </div>
+                        </div>
+                        
+                        <!-- Mock Chart -->
+                        <div class="h-64 bg-gray-50 rounded-lg flex items-end justify-center space-x-2 p-4">
+                            <!-- @FUNCTIONALITY: This chart should implement real-time anomaly trend visualization using Chart.js or similar -->
+                            <div class="w-8 h-20 bg-primary rounded-t"></div>
+                            <div class="w-8 h-32 bg-primary rounded-t"></div>
+                            <div class="w-8 h-16 bg-primary rounded-t"></div>
+                            <div class="w-8 h-40 bg-primary rounded-t"></div>
+                            <div class="w-8 h-24 bg-primary rounded-t"></div>
+                            <div class="w-8 h-36 bg-primary rounded-t"></div>
+                            <div class="w-8 h-28 bg-primary rounded-t"></div>
+                            <div class="w-8 h-20 bg-warning rounded-t"></div>
+                            <div class="w-8 h-32 bg-warning rounded-t"></div>
+                            <div class="w-8 h-24 bg-warning rounded-t"></div>
+                            <div class="w-8 h-40 bg-warning rounded-t"></div>
+                            <div class="w-8 h-16 bg-warning rounded-t"></div>
+                        </div>
+                        <div class="flex justify-between text-xs text-gray-500 mt-2">
+                            <span>Mon</span>
+                            <span>Tue</span>
+                            <span>Wed</span>
+                            <span>Thu</span>
+                            <span>Fri</span>
+                            <span>Sat</span>
+                            <span>Sun</span>
+                        </div>
+                    </div>
+                </div>
+                <!-- @END_COMPONENT: DashboardView -->
+
+                <!-- @COMPONENT: AnomaliesView -->
+                <div id="anomalies-view" class="p-6 hidden">
+                    <div class="mb-6">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <h2 class="text-2xl font-bold text-gray-900">Network Anomalies</h2>
+                                <p class="text-sm text-gray-600">AI-detected anomalies in PCAP and UE event data</p>
+                            </div>
+                            <div class="flex items-center space-x-3">
+                                <select class="border border-gray-300 rounded-lg px-3 py-2 text-sm">
+                                    <option>All Statuses</option>
+                                    <option>Critical</option>
+                                    <option>Warning</option>
+                                    <option>Info</option>
+                                </select>
+                                <select class="border border-gray-300 rounded-lg px-3 py-2 text-sm">
+                                    <option>All Types</option>
+                                    <option>PCAP Issues</option>
+                                    <option>UE Events</option>
+                                </select>
+                                <input type="text" placeholder="Search anomalies..." class="border border-gray-300 rounded-lg px-3 py-2 text-sm w-64">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Anomalies Table -->
+                    <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+                        <div class="overflow-x-auto">
+                            <table class="min-w-full divide-y divide-gray-200">
+                                <thead class="bg-gray-50">
+                                    <tr>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Timestamp</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Type</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Severity</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Description</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">MAC/ID</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="bg-white divide-y divide-gray-200">
+                                    <!-- @MAP: anomalies.map(anomaly => ( -->
+                                    <tr class="hover:bg-gray-50" data-mock="true">
+                                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">2024-01-15 14:32:18</td>
+                                        <td class="px-6 py-4 whitespace-nowrap">
+                                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800">
+                                                PCAP
+                                            </span>
+                                        </td>
+                                        <td class="px-6 py-4 whitespace-nowrap">
+                                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800">
+                                                <i class="fas fa-exclamation-circle mr-1"></i>
+                                                Critical
+                                            </span>
+                                        </td>
+                                        <td class="px-6 py-4 text-sm text-gray-900 max-w-xs truncate">DU-RU fronthaul communication timeout detected</td>
+                                        <td class="px-6 py-4 whitespace-nowrap text-sm font-mono text-gray-600">00:1B:44:11:3A:B7</td>
+                                        <td class="px-6 py-4 whitespace-nowrap text-sm">
+                                            <button class="bg-primary text-white px-3 py-1 rounded text-xs font-medium hover:bg-primary/90 transition-colors" onclick="openRecommendationModal('anomaly1')">
+                                                Get Recommendations
+                                            </button>
+                                        </td>
+                                    </tr>
+                                    <tr class="hover:bg-gray-50" data-mock="true">
+                                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">2024-01-15 14:28:45</td>
+                                        <td class="px-6 py-4 whitespace-nowrap">
+                                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800">
+                                                UE Event
+                                            </span>
+                                        </td>
+                                        <td class="px-6 py-4 whitespace-nowrap">
+                                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800">
+                                                <i class="fas fa-exclamation-triangle mr-1"></i>
+                                                Warning
+                                            </span>
+                                        </td>
+                                        <td class="px-6 py-4 text-sm text-gray-900 max-w-xs truncate">Unusual UE attach/detach pattern detected</td>
+                                        <td class="px-6 py-4 whitespace-nowrap text-sm font-mono text-gray-600">UE-310260123456789</td>
+                                        <td class="px-6 py-4 whitespace-nowrap text-sm">
+                                            <button class="bg-primary text-white px-3 py-1 rounded text-xs font-medium hover:bg-primary/90 transition-colors" onclick="openRecommendationModal('anomaly2')">
+                                                Get Recommendations
+                                            </button>
+                                        </td>
+                                    </tr>
+                                    <tr class="hover:bg-gray-50" data-mock="true">
+                                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">2024-01-15 14:25:12</td>
+                                        <td class="px-6 py-4 whitespace-nowrap">
+                                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800">
+                                                PCAP
+                                            </span>
+                                        </td>
+                                        <td class="px-6 py-4 whitespace-nowrap">
+                                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800">
+                                                <i class="fas fa-exclamation-circle mr-1"></i>
+                                                Critical
+                                            </span>
+                                        </td>
+                                        <td class="px-6 py-4 text-sm text-gray-900 max-w-xs truncate">Packet loss detected in RU uplink traffic</td>
+                                        <td class="px-6 py-4 whitespace-nowrap text-sm font-mono text-gray-600">00:2E:58:22:4C:D8</td>
+                                        <td class="px-6 py-4 whitespace-nowrap text-sm">
+                                            <button class="bg-primary text-white px-3 py-1 rounded text-xs font-medium hover:bg-primary/90 transition-colors" onclick="openRecommendationModal('anomaly3')">
+                                                Get Recommendations
+                                            </button>
+                                        </td>
+                                    </tr>
+                                    <tr class="hover:bg-gray-50" data-mock="true">
+                                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">2024-01-15 14:22:33</td>
+                                        <td class="px-6 py-4 whitespace-nowrap">
+                                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+                                                UE Event
+                                            </span>
+                                        </td>
+                                        <td class="px-6 py-4 whitespace-nowrap">
+                                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+                                                <i class="fas fa-info-circle mr-1"></i>
+                                                Info
+                                            </span>
+                                        </td>
+                                        <td class="px-6 py-4 text-sm text-gray-900 max-w-xs truncate">High frequency UE registration events</td>
+                                        <td class="px-6 py-4 whitespace-nowrap text-sm font-mono text-gray-600">UE-310260987654321</td>
+                                        <td class="px-6 py-4 whitespace-nowrap text-sm">
+                                            <button class="bg-primary text-white px-3 py-1 rounded text-xs font-medium hover:bg-primary/90 transition-colors" onclick="openRecommendationModal('anomaly4')">
+                                                Get Recommendations
+                                            </button>
+                                        </td>
+                                    </tr>
+                                    <tr class="hover:bg-gray-50" data-mock="true">
+                                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">2024-01-15 14:18:07</td>
+                                        <td class="px-6 py-4 whitespace-nowrap">
+                                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-100 text-red-800">
+                                                PCAP
+                                            </span>
+                                        </td>
+                                        <td class="px-6 py-4 whitespace-nowrap">
+                                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800">
+                                                <i class="fas fa-exclamation-triangle mr-1"></i>
+                                                Warning
+                                            </span>
+                                        </td>
+                                        <td class="px-6 py-4 text-sm text-gray-900 max-w-xs truncate">Abnormal MAC frame size distribution</td>
+                                        <td class="px-6 py-4 whitespace-nowrap text-sm font-mono text-gray-600">00:3F:72:33:5E:A9</td>
+                                        <td class="px-6 py-4 whitespace-nowrap text-sm">
+                                            <button class="bg-primary text-white px-3 py-1 rounded text-xs font-medium hover:bg-primary/90 transition-colors" onclick="openRecommendationModal('anomaly5')">
+                                                Get Recommendations
+                                            </button>
+                                        </td>
+                                    </tr>
+                                    <!-- @END_MAP )) -->
+                                </tbody>
+                            </table>
+                        </div>
+                        
+                        <!-- Pagination -->
+                        <div class="bg-white px-4 py-3 flex items-center justify-between border-t border-gray-200">
+                            <div class="flex-1 flex justify-between sm:hidden">
+                                <button class="relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50">Previous</button>
+                                <button class="ml-3 relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50">Next</button>
+                            </div>
+                            <div class="hidden sm:flex-1 sm:flex sm:items-center sm:justify-between">
+                                <div>
+                                    <p class="text-sm text-gray-700">Showing <span class="font-medium">1</span> to <span class="font-medium">5</span> of <span class="font-medium">47</span> results</p>
+                                </div>
+                                <div>
+                                    <nav class="relative z-0 inline-flex rounded-md shadow-sm -space-x-px">
+                                        <button class="relative inline-flex items-center px-2 py-2 rounded-l-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50">
+                                            <i class="fas fa-chevron-left"></i>
+                                        </button>
+                                        <button class="bg-primary border-primary text-white relative inline-flex items-center px-4 py-2 border text-sm font-medium">1</button>
+                                        <button class="bg-white border-gray-300 text-gray-500 hover:bg-gray-50 relative inline-flex items-center px-4 py-2 border text-sm font-medium">2</button>
+                                        <button class="bg-white border-gray-300 text-gray-500 hover:bg-gray-50 relative inline-flex items-center px-4 py-2 border text-sm font-medium">3</button>
+                                        <button class="relative inline-flex items-center px-2 py-2 rounded-r-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50">
+                                            <i class="fas fa-chevron-right"></i>
+                                        </button>
+                                    </nav>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <!-- @END_COMPONENT: AnomaliesView -->
+
+                <!-- @COMPONENT: FileManagerView -->
+                <div id="file-manager-view" class="p-6 hidden">
+                    <div class="mb-6">
+                        <h2 class="text-2xl font-bold text-gray-900">File Manager</h2>
+                        <p class="text-sm text-gray-600">Manage uploaded PCAP files and UE event logs</p>
+                    </div>
+
+                    <!-- File Stats -->
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                        <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+                            <div class="flex items-center">
+                                <div class="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center">
+                                    <i class="fas fa-file text-primary text-xl"></i>
+                                </div>
+                                <div class="ml-4">
+                                    <p class="text-sm font-medium text-gray-600">Total Files</p>
+                                    <p class="text-2xl font-bold text-gray-900" data-bind="totalFiles">127</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+                            <div class="flex items-center">
+                                <div class="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center">
+                                    <i class="fas fa-check-circle text-success text-xl"></i>
+                                </div>
+                                <div class="ml-4">
+                                    <p class="text-sm font-medium text-gray-600">Processed</p>
+                                    <p class="text-2xl font-bold text-gray-900" data-bind="processedFiles">115</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+                            <div class="flex items-center">
+                                <div class="w-12 h-12 bg-yellow-100 rounded-lg flex items-center justify-center">
+                                    <i class="fas fa-clock text-warning text-xl"></i>
+                                </div>
+                                <div class="ml-4">
+                                    <p class="text-sm font-medium text-gray-600">Processing</p>
+                                    <p class="text-2xl font-bold text-gray-900" data-bind="processingFiles">12</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Files Table -->
+                    <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+                        <div class="px-6 py-4 border-b border-gray-200">
+                            <div class="flex items-center justify-between">
+                                <h3 class="text-lg font-medium text-gray-900">Uploaded Files</h3>
+                                <div class="flex items-center space-x-3">
+                                    <select class="border border-gray-300 rounded-lg px-3 py-2 text-sm">
+                                        <option>All Types</option>
+                                        <option>PCAP Files</option>
+                                        <option>Log Files</option>
+                                    </select>
+                                    <input type="text" placeholder="Search files..." class="border border-gray-300 rounded-lg px-3 py-2 text-sm w-48">
+                                </div>
+                            </div>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="min-w-full divide-y divide-gray-200">
+                                <thead class="bg-gray-50">
+                                    <tr>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">File Name</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Type</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Size</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Upload Date</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="bg-white divide-y divide-gray-200">
+                                    <tr class="hover:bg-gray-50" data-mock="true">
+                                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">fronthaul_capture_20240115.pcap</td>
+                                        <td class="px-6 py-4 whitespace-nowrap">
+                                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+                                                PCAP
+                                            </span>
+                                        </td>
+                                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">47.2 MB</td>
+                                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">2024-01-15 14:30</td>
+                                        <td class="px-6 py-4 whitespace-nowrap">
+                                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
+                                                Processed
+                                            </span>
+                                        </td>
+                                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                                            <button class="text-primary hover:text-primary/80 mr-3">View</button>
+                                            <button class="text-red-600 hover:text-red-800">Delete</button>
+                                        </td>
+                                    </tr>
+                                    <tr class="hover:bg-gray-50" data-mock="true">
+                                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">ue_events_morning.log</td>
+                                        <td class="px-6 py-4 whitespace-nowrap">
+                                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800">
+                                                LOG
+                                            </span>
+                                        </td>
+                                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">12.8 MB</td>
+                                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">2024-01-15 14:28</td>
+                                        <td class="px-6 py-4 whitespace-nowrap">
+                                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800">
+                                                Processing
+                                            </span>
+                                        </td>
+                                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                                            <button class="text-gray-400 cursor-not-allowed mr-3">View</button>
+                                            <button class="text-red-600 hover:text-red-800">Cancel</button>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+                <!-- @END_COMPONENT: FileManagerView -->
+            </main>
+        </div>
+        <!-- @END_COMPONENT: MainContent -->
+    </div>
+    <!-- @END_COMPONENT: MainLayout -->
+
+    <!-- @COMPONENT: RecommendationModal -->
+    <div id="recommendation-modal" class="fixed inset-0 bg-gray-600 bg-opacity-50 hidden items-center justify-center z-50">
+        <div class="bg-white rounded-xl shadow-2xl max-w-4xl w-full mx-4 max-h-[90vh] flex flex-col">
+            <!-- Modal Header -->
+            <div class="px-6 py-4 border-b border-gray-200 flex items-center justify-between">
+                <div>
+                    <h3 class="text-xl font-semibold text-gray-900">AI Troubleshooting Recommendations</h3>
+                    <p class="text-sm text-gray-600">TSLAM Model Analysis Results</p>
+                </div>
+                <button onclick="closeRecommendationModal()" class="text-gray-400 hover:text-gray-600 transition-colors">
+                    <i class="fas fa-times text-xl"></i>
+                </button>
+            </div>
+
+            <!-- Modal Content -->
+            <div class="flex-1 overflow-y-auto p-6">
+                <!-- Anomaly Details -->
+                <div class="bg-gray-50 rounded-lg p-4 mb-6">
+                    <h4 class="font-semibold text-gray-900 mb-2">Anomaly Details</h4>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+                        <div>
+                            <span class="text-gray-600">Type:</span>
+                            <span class="ml-2 font-medium" id="modal-anomaly-type" data-bind="selectedAnomaly.type">PCAP Issue</span>
+                        </div>
+                        <div>
+                            <span class="text-gray-600">Severity:</span>
+                            <span class="ml-2 font-medium text-red-600" id="modal-anomaly-severity" data-bind="selectedAnomaly.severity">Critical</span>
+                        </div>
+                        <div>
+                            <span class="text-gray-600">Timestamp:</span>
+                            <span class="ml-2 font-medium" id="modal-anomaly-timestamp" data-bind="selectedAnomaly.timestamp">2024-01-15 14:32:18</span>
+                        </div>
+                        <div>
+                            <span class="text-gray-600">MAC/ID:</span>
+                            <span class="ml-2 font-mono text-sm" id="modal-anomaly-id" data-bind="selectedAnomaly.id">00:1B:44:11:3A:B7</span>
+                        </div>
+                    </div>
+                    <div class="mt-3">
+                        <span class="text-gray-600">Description:</span>
+                        <p class="ml-2 font-medium" id="modal-anomaly-description" data-bind="selectedAnomaly.description">DU-RU fronthaul communication timeout detected</p>
+                    </div>
+                </div>
+
+                <!-- Streaming Recommendations -->
+                <div class="bg-white border border-gray-200 rounded-lg">
+                    <div class="px-4 py-3 border-b border-gray-200 bg-gray-50">
+                        <div class="flex items-center justify-between">
+                            <h4 class="font-semibold text-gray-900">AI Recommendations</h4>
+                            <div class="flex items-center space-x-2 text-sm text-gray-600">
+                                <div class="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
+                                <span>Streaming Response</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="p-4 max-h-80 overflow-y-auto">
+                        <div id="streaming-content" class="text-sm text-gray-700 leading-relaxed">
+                            <!-- @FUNCTIONALITY: This content should stream token by token from TSLAM model -->
+                            <div class="typing-animation">
+                                <p class="mb-4"><strong>Analysis Summary:</strong> The detected DU-RU fronthaul communication timeout indicates a potential network congestion or hardware issue in the 5G RAN infrastructure.</p>
+                                
+                                <p class="mb-4"><strong>Root Cause Analysis:</strong></p>
+                                <ul class="list-disc list-inside mb-4 space-y-1">
+                                    <li>Network congestion on the fronthaul link</li>
+                                    <li>Hardware malfunction in RU (Radio Unit)</li>
+                                    <li>Configuration mismatch between DU and RU</li>
+                                    <li>Timing synchronization issues</li>
+                                </ul>
+
+                                <p class="mb-4"><strong>Recommended Actions:</strong></p>
+                                <ol class="list-decimal list-inside space-y-2">
+                                    <li><strong>Immediate (High Priority):</strong>
+                                        <ul class="list-disc list-inside ml-4 mt-1 space-y-1">
+                                            <li>Check fronthaul link utilization and bandwidth</li>
+                                            <li>Verify RU hardware status and power levels</li>
+                                            <li>Review DU-RU configuration parameters</li>
+                                        </ul>
+                                    </li>
+                                    <li><strong>Short-term (Medium Priority):</strong>
+                                        <ul class="list-disc list-inside ml-4 mt-1 space-y-1">
+                                            <li>Implement QoS policies for fronthaul traffic</li>
+                                            <li>Schedule RU firmware update if outdated</li>
+                                            <li>Configure monitoring thresholds for early detection</li>
+                                        </ul>
+                                    </li>
+                                    <li><strong>Long-term (Low Priority):</strong>
+                                        <ul class="list-disc list-inside ml-4 mt-1 space-y-1">
+                                            <li>Consider fronthaul capacity upgrade</li>
+                                            <li>Implement redundant communication paths</li>
+                                            <li>Deploy predictive maintenance strategies</li>
+                                        </ul>
+                                    </li>
+                                </ol>
+
+                                <p class="mb-4"><strong>Monitoring Recommendations:</strong></p>
+                                <ul class="list-disc list-inside space-y-1">
+                                    <li>Set up real-time alerts for fronthaul latency &gt; 100ms</li>
+                                    <li>Monitor RU power consumption and temperature</li>
+                                    <li>Track DU-RU message success rates</li>
+                                    <li>Implement automated failover procedures</li>
+                                </ul>
+
+                                <div class="mt-4 p-3 bg-blue-50 rounded border-l-4 border-blue-400">
+                                    <p class="text-blue-700"><strong>AI Confidence:</strong> 94.2% | <strong>Expected Resolution Time:</strong> 2-4 hours</p>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Loading Indicator -->
+                        <div id="streaming-loader" class="hidden flex items-center space-x-2 mt-4">
+                            <div class="animate-spin rounded-full h-4 w-4 border-b-2 border-primary"></div>
+                            <span class="text-sm text-gray-600">Generating AI recommendations...</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Modal Footer -->
+            <div class="px-6 py-4 border-t border-gray-200 flex items-center justify-between bg-gray-50">
+                <div class="flex items-center space-x-2 text-sm text-gray-600">
+                    <i class="fas fa-robot text-primary"></i>
+                    <span>Powered by TSLAM AI Model</span>
+                </div>
+                <div class="flex space-x-3">
+                    <button class="px-4 py-2 border border-gray-300 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors">
+                        Export Report
+                    </button>
+                    <button onclick="closeRecommendationModal()" class="px-4 py-2 bg-primary text-white rounded-lg text-sm font-medium hover:bg-primary/90 transition-colors">
+                        Close
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- @END_COMPONENT: RecommendationModal -->
+
+    <script>
+        // Navigation functionality
+        (function() {
+            const navLinks = document.querySelectorAll('nav a');
+            const views = {
+                'dashboard': document.getElementById('dashboard-view'),
+                'anomalies': document.getElementById('anomalies-view'),
+                'files': document.getElementById('file-manager-view')
+            };
+
+            navLinks.forEach(link => {
+                link.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    
+                    // Remove active class from all links
+                    navLinks.forEach(l => l.classList.remove('bg-primary-light', 'text-primary'));
+                    navLinks.forEach(l => l.classList.add('text-gray-700', 'hover:bg-gray-100'));
+                    
+                    // Add active class to clicked link
+                    this.classList.remove('text-gray-700', 'hover:bg-gray-100');
+                    this.classList.add('bg-primary-light', 'text-primary');
+                    
+                    // Hide all views
+                    Object.values(views).forEach(view => view && view.classList.add('hidden'));
+                    
+                    // Show selected view
+                    const viewName = this.textContent.trim().toLowerCase().replace(' ', '-');
+                    if (viewName === 'dashboard') {
+                        views.dashboard.classList.remove('hidden');
+                        document.querySelector('h1').textContent = 'Dashboard';
+                    } else if (viewName === 'anomalies') {
+                        views.anomalies.classList.remove('hidden');
+                        document.querySelector('h1').textContent = 'Anomalies';
+                    } else if (viewName === 'file-manager') {
+                        views.files.classList.remove('hidden');
+                        document.querySelector('h1').textContent = 'File Manager';
+                    }
+                });
+            });
+        })();
+
+        // Modal functionality
+        function openRecommendationModal(anomalyId) {
+            const modal = document.getElementById('recommendation-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            
+            // TODO: Load specific anomaly data based on anomalyId
+            // TODO: Start streaming AI recommendations from TSLAM model
+            
+            // Simulate streaming effect
+            simulateStreamingResponse();
+        }
+
+        function closeRecommendationModal() {
+            const modal = document.getElementById('recommendation-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function simulateStreamingResponse() {
+            const content = document.getElementById('streaming-content');
+            const loader = document.getElementById('streaming-loader');
+            
+            // Show loader initially
+            loader.classList.remove('hidden');
+            content.innerHTML = '';
+            
+            // TODO: Replace with actual streaming implementation
+            // This should connect to TSLAM model and stream token by token
+            setTimeout(() => {
+                loader.classList.add('hidden');
+                // Content is already populated in HTML for demo purposes
+            }, 2000);
+        }
+
+        // Close modal when clicking outside
+        document.getElementById('recommendation-modal').addEventListener('click', function(e) {
+            if (e.target === this) {
+                closeRecommendationModal();
+            }
+        });
+
+        // File upload functionality
+        document.querySelectorAll('input[type="file"]').forEach(input => {
+            input.addEventListener('change', function(e) {
+                const files = Array.from(e.target.files);
+                files.forEach(file => {
+                    console.log('File selected:', file.name, file.size);
+                    // TODO: Implement file processing with TSLAM model
+                    // TODO: Process files in chunks and send to LLM
+                    // TODO: Stream responses and update UI
+                });
+            });
+        });
+
+        // Add keyboard shortcuts
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                closeRecommendationModal();
+            }
+        });
+    </script>
+
+    <style>
+        .typing-animation {
+            animation: fadeIn 0.5s ease-in;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        
+        .animate-pulse {
+            animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+    </style>
+</body>
+</html>
