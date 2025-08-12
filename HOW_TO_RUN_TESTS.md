@@ -25,15 +25,22 @@ The system now has 5 test anomalies automatically loaded:
 
 ### 4. Test ML Training with Progress Tracking
 
-**Run ML Training:**
+**Run ML Training Demo (Working):**
 ```bash
-python3 hybrid_ml_trainer.py
+python3 demo_ml_training.py
 ```
 
 **What you'll see:**
-- Timestamped progress indicators for each training step
-- Detailed timing for supervised/unsupervised model training
-- Step-by-step progress tracking prevents hanging without feedback
+- Timestamped progress indicators: "[2025-08-12 05:36:24] Starting One-Class SVM training..."
+- Detailed timing: "One-Class SVM training complete (0.00s)"
+- Training results with accuracy, precision, recall, F1-scores
+- Step-by-step progress prevents hanging without feedback
+
+**Run Full ML Training (Requires more data):**
+```bash
+python3 hybrid_ml_trainer.py
+```
+Note: This requires more training data in training_data/normal/ directory
 
 ### 5. Insert More Test Data (Optional)
 
@@ -50,16 +57,17 @@ python3 insert_dummy_anomalies.py
 ## Expected Results
 
 ### Frontend Test Results
-- Anomalies table displays 5 realistic network issues
+- Anomalies table displays 25+ realistic network issues  
 - "Get Recommendations" button opens streaming popup
 - AI recommendations appear token-by-token from Mistral AI
 - Professional UI with anomaly context and error handling
 
-### ML Training Results  
-- Detailed timestamps for each training phase
-- Progress indicators: "[2025-08-12 14:30:15] Starting Isolation Forest training..."
-- Training durations: "Isolation Forest training complete (2.35s)"
+### ML Training Results (Demo Working)
+- Detailed timestamps: "[2025-08-12 05:36:24] Starting One-Class SVM training..."
+- Training durations: "Random Forest training complete (0.15s)" 
+- Model performance metrics: Accuracy: 0.985, F1-Score: 0.909
 - No hanging or unclear status during training
+- All 4 ML algorithms (One-Class SVM, Random Forest, Isolation Forest, DBSCAN) trained successfully
 
 ### AI Recommendations Results
 - Streaming text appears in real-time

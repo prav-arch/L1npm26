@@ -10,6 +10,7 @@ import json
 import joblib
 import numpy as np
 import pandas as pd
+import time
 from datetime import datetime
 from sklearn.model_selection import train_test_split
 from sklearn.ensemble import IsolationForest, RandomForestClassifier
@@ -29,12 +30,11 @@ except ImportError:
     print("ClickHouse module not available, training metrics will be saved locally only")
 
 class HybridMLTrainer:
-    def __init__(self, normal_data_path="/home/users/praveen.joe/L1/training_data/normal", models_save_path="/home/users/praveen.joe/L1/models/trained"):
-        # Default directory structure for user praveen.joe
-        self.base_dir = "/home/users/praveen.joe/L1"
+    def __init__(self, normal_data_path="training_data/normal", models_save_path="models/trained"):
+        # Use relative paths from current directory
         self.normal_data_path = normal_data_path
         self.models_save_path = models_save_path
-        self.results_path = f"{self.base_dir}/results/training_logs"
+        self.results_path = "results/training_logs"
         
         # Supervised models (trained on normal data)
         self.supervised_svm = OneClassSVM(kernel='rbf', nu=0.1)
