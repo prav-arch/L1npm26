@@ -83,6 +83,9 @@ export default function AnomalyTable() {
     return matchesSearch && matchesType && matchesSeverity;
   });
 
+  // Debug logging to see if buttons are rendering
+  console.log('AnomalyTable rendered with', filteredAnomalies.length, 'anomalies');
+
   if (isLoading) {
     return (
       <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-8">
@@ -208,8 +211,8 @@ export default function AnomalyTable() {
                       <Button
                         size="sm"
                         onClick={() => handleGetRecommendations(anomaly)}
-                        className="bg-primary-blue text-white hover:bg-indigo-700 text-xs"
-                        style={{ backgroundColor: 'hsl(var(--primary-blue))' }}
+                        className="bg-blue-600 text-white hover:bg-blue-700 text-xs px-3 py-1"
+                        data-testid={`button-recommendations-${anomaly.id}`}
                       >
                         Get Recommendations
                       </Button>
